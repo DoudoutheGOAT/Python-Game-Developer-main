@@ -21,11 +21,16 @@ earth = Actor("earth.png")
 enemies = [blue, creeper, funny, moss, duck]
 
 firelist = []
+earthlist = []
+tornadolist= []
+icelist = []
 
 fbactive = False
 earth_active = False
 #1tornado active
-#2tsunami active
+tornadeactive = False
+#2ice_spikes active
+ice_spikesactive = False
 
 freshlol_health = 10000
 gorilla_health = 15000
@@ -123,6 +128,12 @@ def draw():
     )
     for fireball in firelist:
         fireball.draw()
+    for earth in earthlist:
+        earth.draw()
+    for tornado in tornadolist:
+         tornado.draw()
+    for ice_spikes in icelist:
+         ice_spikes.draw()
 
 
 # UPDATE
@@ -155,8 +166,10 @@ def update():
             spawn_fireball()
 
         if keyboard.e:
-            earth_active = True
+            spawn_earth()
 
+        if keyboard.i:
+            spawn_ice_spikes()
     # Gorilla movement
 
     if gorilla_alive:
@@ -172,6 +185,8 @@ def update():
 
         if keyboard.left:
             gorilla.x -= 2.5
+        if keyboard.p:
+            spawn_tornado()
 
     # Freshlol collisions
 
@@ -229,6 +244,39 @@ def update():
     check_enemy_health()
 
 #3 Earth ATTACK replace the fireball with earth
+def spawn_earth():
+    global earth_active
+
+    if earth_active:
+        return
+    earth_active = True
+
+    earth = Actor("earth.png")
+
+    earth.x = freshlol.x
+    earth.y = freshlol.y
+
+    earthlist.append(earth)
+
+    distance = 1000
+    target = None
+
+    for enemy in enemies:
+        
+        d = freshlol.distance_to(enemy)
+
+        if d < distance:
+            distance = d
+            target = enemy
+    if target:
+        animate(
+            earth,
+            pos=(target.x, target.y),
+            duration=0.95,
+            on_finished=lambda: earth_hit(earth, target)
+        )
+    else:
+        remove_earth(earth)
 
 def spawn_fireball():
     global fbactive
@@ -269,24 +317,62 @@ def spawn_fireball():
 
     else:
         remove_fireball(fireball)
-#4 and 5.Repeat it for Tsunami, tornado guys
+#4 and 5.Repeat it for Tsunami, tornado guys lakshmi
 
 # FIREBALL ATTACK
+def spawn_tornado():
+    global tornadeactive
 
-def spawn_fireball():
-    global fbactive
-
-    if fbactive:
+    if tornadeactive:
         return
 
-    fbactive = True
+    tornadeactive = True
 
-    fireball = Actor("fireball.png")
+    tornado = Actor("tornado.png")
 
-    fireball.x = freshlol.x
-    fireball.y = freshlol.y
+    tornado.x = gorilla.x
+    tornado.y = gorilla.y
 
-    firelist.append(fireball)
+    tornadolist.append(tornado)
+
+    # Find nearest enemy
+
+    distance = 1000
+    target = None
+
+    for enemy in enemies:
+
+        d = gorilla.distance_to(enemy)
+
+        if d < distance:
+            distance = d
+            target = enemy
+
+    if target:
+
+        animate(
+            tornado,
+            pos=(target.x, target.y),
+            duration=1,
+            on_finished=lambda: tornado_hit(tornado, target)
+        )
+
+    else:
+        remove_tornado(tornado)
+def spawn_ice_spikes():
+    global ice_spikesactive
+
+    if ice_spikesactive:
+        return
+
+    ice_spikesactive = True
+
+    ice_spikes = Actor("ice_spikes.png")
+
+    ice_spikes.x = freshlol.x
+    ice_spikes.y = freshlol.y
+
+    icelist.append(ice_spikes)
 
     # Find nearest enemy
 
@@ -304,14 +390,14 @@ def spawn_fireball():
     if target:
 
         animate(
-            fireball,
+            ice_spikes,
             pos=(target.x, target.y),
-            duration=0.75,
-            on_finished=lambda: fireball_hit(fireball, target)
+            duration=1,
+            on_finished=lambda: ice_hit(ice_spikes, target)
         )
 
     else:
-        remove_fireball(fireball)
+        remove_ice_spikes(ice_spikes)
 
 # FIREBALL COLLISION AND DAMAGE
 
@@ -359,6 +445,133 @@ def remove_fireball(fireball):
     fbactive = False
 
 
+
+def earth_hit(earth, target):
+    global earth_active
+
+    if earth not in earthlist:
+        return
+
+    if target in enemies and earth.colliderect(target):
+
+        if target == blue:
+            damage = 1000
+            update_enemy_health("blue", damage)
+
+        elif target == duck:
+            damage = 1250
+            update_enemy_health("duck", damage)
+
+        elif target == creeper:
+            damage = 1500
+            update_enemy_health("creeper", damage)
+
+        elif target == funny:
+            damage = 1250
+            update_enemy_health("funny", damage)
+
+        elif target == moss:
+            damage = 1250
+            update_enemy_health("moss", damage)
+
+        # Move enemy after being hit
+        target.x = random.randint(50, 900)
+        target.y = random.randint(50, 600)
+
+    remove_earth(earth)
+def ice_hit(ice_spikes, target):
+    global ice_spikesactive
+
+    if ice_spikes not in icelist:
+        return
+
+    if target in enemies and ice_spikes.colliderect(target):
+
+        if target == blue:
+            damage = 2000
+            update_enemy_health("blue", damage)
+
+        elif target == duck:
+            damage = 2000
+            update_enemy_health("duck", damage)
+
+        elif target == creeper:
+            damage = 2000
+            update_enemy_health("creeper", damage)
+
+        elif target == funny:
+            damage = 2000
+            update_enemy_health("funny", damage)
+
+        elif target == moss:
+            damage = 2000
+            update_enemy_health("moss", damage)
+
+        # Move enemy after being hit
+        target.x = random.randint(50, 900)
+        target.y = random.randint(50, 600)
+
+    remove_ice_spikes(ice_spikes)
+
+def remove_earth(earth):
+    global earth_active
+
+    if earth in earthlist:
+        earthlist.remove(earth)
+
+    earth_active = False
+
+def remove_ice_spikes(ice_spikes):
+    global ice_spikesactive
+
+    if ice_spikes in icelist:
+        icelist.remove(ice_spikes)
+
+    ice_spikesactive = False
+
+def remove_tornado(tornado):
+    global tornadeactive
+
+    if tornado in tornadolist:
+        tornadolist.remove(tornado)
+
+    tornadeactive = False
+
+def tornado_hit(tornado, target):
+    global tornadeactive
+
+    if tornado not in tornadolist:
+        return
+
+    if target in enemies and tornado.colliderect(target):
+
+        if target == blue:
+            damage = 2500
+            update_enemy_health("blue", damage)
+
+        elif target == duck:
+            damage = 3000
+            update_enemy_health("duck", damage)
+
+        elif target == creeper:
+            damage = 2500
+            update_enemy_helth("creeper", damage)
+
+        elif target == funny:
+            damage = 2500
+            update_enemy_health("funny", damage)
+
+        elif target == moss:
+            damage = 2000
+            update_enemy_health("moss", damage)
+
+        # Move enemy after being hit
+        target.x = random.randint(50, 900)
+        target.y = random.randint(50, 600)
+
+    remove_tornado(tornado)
+
+    
 # ENEMY HEALTH
 
 def update_enemy_health(enemy_name, damage):
